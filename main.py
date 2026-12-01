@@ -511,7 +511,7 @@ def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
             model=model,
             vertexai=True,
             project="gen-lang-client-0106448579",
-            location="us-central1",
+            location="global",
             temperature=1.0,
             retries=0,
             request_timeout=120,
@@ -526,6 +526,7 @@ def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
                 "例如 evidence 只寫『所在建築』時，不可自行增加棟別、寢室或房號要求。"
                 "不可呼叫寫入工具或聲稱已建立報修。"
                 "若工具回傳錯誤，說明無法根據固定資料提供建議。"
+                "成功取得工具結果後，依序列出修繕系統、申請類別、必填資訊、source_id 和 chunk_ids；只呈現工具結果支持的內容。"
             ),
         )
         result = agent.invoke(
