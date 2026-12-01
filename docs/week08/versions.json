@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/Yvette-11/nutn-agent-2026f-team03-NUTNproblemslove",
+  "branch": "week08-mas",
+  "baseline_sha": "3bf0187da794122198418b3c7cee1daeae735aa4",
+  "week07_functional_reference_sha": "269ecd7e6ebc68272a16618fca0075ec3d8465eb",
+  "candidate_code_sha": "c8fc20259c879ef785dcf853908236f2569ea9b0",
+  "live_status": "NOT_RUN_MISSING_CONFIG",
+  "tests_passed": 11,
+  "cli_scenarios_passed": 3,
+  "remote_verification": "A local manifest cannot prove a future push; compare git ls-remote origin refs/heads/week08-mas with git rev-parse HEAD."
+}

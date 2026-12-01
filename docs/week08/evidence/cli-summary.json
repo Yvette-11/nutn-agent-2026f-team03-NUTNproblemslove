@@ -1,0 +1,25 @@
+{
+  "normal": {
+    "passed": true,
+    "exit_code": 0,
+    "checks": [
+      "OFFLINE_PASS",
+      "請先在本次"
+    ]
+  },
+  "failure_clears_session": {
+    "passed": true,
+    "exit_code": 0,
+    "checks": [
+      "INPUT_REQUIRED",
+      "請先在本次"
+    ]
+  },
+  "new_session": {
+    "passed": true,
+    "exit_code": 0,
+    "checks": [
+      "請先在本次"
+    ]
+  }
+}

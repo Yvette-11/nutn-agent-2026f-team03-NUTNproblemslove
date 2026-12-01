@@ -37,6 +37,8 @@ class GeminiModel:
     def __init__(self):
         self.name = os.environ.get("GEMINI_MODEL", "").strip()
         self.usage = []
+        self.calls_attempted = 0
+        self.calls_succeeded = 0
 
     def step(self, role, context):
         if not self.name or not os.environ.get("GEMINI_API_KEY"):
@@ -52,7 +54,9 @@ class GeminiModel:
             "取得 tool_result 後核對 evidence，回傳 {action:return,source_id:來源,chunk_ids:[原始chunk ID],version:版本}。"
             "無法完成時回傳 {action:reject}。鍵與字串都必須以雙引號包住。"
         )
+        self.calls_attempted += 1
         response = model.invoke([("system", instructions), ("human", json.dumps(context, ensure_ascii=False))])
+        self.calls_succeeded += 1
         self.usage.append(getattr(response, "usage_metadata", None))
         content = response.content
         if not isinstance(content, str):
@@ -152,5 +156,12 @@ def run_mas(client, provider, problem, location):
         event("runtime", "stopped", error=str(exc))
     run["elapsed_seconds"] = round(time.perf_counter() - started, 6)
     run["usage"] = getattr(provider, "usage", None)
-    run["real_model_calls"] = run["model_calls"] if provider.live else 0
+    run["real_model_calls"] = getattr(provider, "calls_attempted", 0)
+    run["successful_model_calls"] = getattr(provider, "calls_succeeded", 0)
+    run["model_steps"] = run["model_calls"]
+    # Missing configuration/import failures are not actual model requests.
+    run["token_totals"] = {
+        field: sum(u.get(field, 0) or 0 for u in (run["usage"] or []) if isinstance(u, dict))
+        for field in ("input_tokens", "output_tokens", "total_tokens")
+    } if run["usage"] and all(isinstance(u, dict) for u in run["usage"]) else None
     return run

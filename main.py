@@ -748,7 +748,7 @@ def main() -> None:
             elif choice == "0":
                 break
             else:
-                print("請輸入 0–。")
+                print("請輸入 0–8。")
     except (EOFError, KeyboardInterrupt):
         print("\n已結束。")
     finally:
