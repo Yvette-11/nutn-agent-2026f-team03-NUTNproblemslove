@@ -11,7 +11,7 @@ L = '學生宿舍'
 
 class MASTests(unittest.TestCase):
     def setUp(self):
-        Path("docs/week08/evidence").mkdir(parents=True, exist_ok=True)
+        Path("runs/week08/evidence").mkdir(parents=True, exist_ok=True)
         self.client = MCPClient()
         self.addCleanup(self.client.close)
 
@@ -28,8 +28,8 @@ class MASTests(unittest.TestCase):
         for field in baseline['required_information']:
             self.assertIn(field, result['final_answer'])
         self.assertEqual(set(result['ledger']), {'route', 'fields'})
-        Path('docs/week08/evidence/normal.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-        Path('docs/week08/evidence/baseline.json').write_text(json.dumps({'mode':'original_read_tool', 'tool_result':baseline, 'note':'原選項1唯讀工具；非SAS模型品質測試'},ensure_ascii=False,indent=2),encoding='utf-8')
+        Path('runs/week08/evidence/normal.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+        Path('runs/week08/evidence/baseline.json').write_text(json.dumps({'mode':'original_read_tool', 'tool_result':baseline, 'note':'原選項1唯讀工具；非SAS模型品質測試'},ensure_ascii=False,indent=2),encoding='utf-8')
 
     def test_missing_live_config_counts_no_requests(self):
         from unittest.mock import patch

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import uuid
@@ -169,9 +170,13 @@ def create_repair_draft(args: dict[str, Any], state: dict[str, Any]) -> dict[str
     if problem != prior["problem_description"] or location != prior["location"]:
         raise ToolFailure("WRITE_DATA_MISMATCH: 問題或地點與本次已驗證輸入不一致")
 
+    payload = [problem, location, category, unit, building]
+    fingerprint = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
     registry = load_registry()
     if request_id in registry:
         prior_record = registry[request_id]
+        if prior_record.get("fingerprint") != fingerprint:
+            raise ToolFailure("REQUEST_ID_CONFLICT: 請使用新的 request_id")
         return {
             "status": "draft_created",
             "executed": False,
@@ -198,7 +203,7 @@ def create_repair_draft(args: dict[str, Any], state: dict[str, Any]) -> dict[str
         "> 本檔案是本機草稿，尚未送出至南大正式修繕系統。\n"
     )
     draft_path.write_text(content, encoding="utf-8")
-    registry[request_id] = {"draft_id": draft_id, "file": relative_file}
+    registry[request_id] = {"fingerprint": fingerprint, "draft_id": draft_id, "file": relative_file}
     REGISTRY_PATH.write_text(json.dumps(registry, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"status": "draft_created", "executed": True, "replayed": False, "draft_id": draft_id, "file": relative_file}
 
@@ -234,6 +239,8 @@ def dispatch(message: dict[str, Any], state: dict[str, Any]) -> dict[str, Any] |
     elif method == "tools/call":
         name = params.get("name")
         args = params.get("arguments") or {}
+        if name == "get_repair_information" or name in MAS_TOOLS:
+            state.pop("last_verified_read", None)
         if name not in {"get_repair_information", "create_repair_draft", *MAS_TOOLS}:
             result = tool_result({"error": "UNKNOWN_TOOL", "message": str(name)}, True)
         else:

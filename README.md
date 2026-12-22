@@ -43,84 +43,25 @@ Agent 會協助判斷問題類型、整理回報需要的資訊、建議可能�
 
 | 張傑 | S11182016 | jamisonchang | 蒐集南大校園資料、整理負責單位與解決方式、介面設計、測試 |
 
-# 南大修繕 Agent｜
+# 南大修繕 Agent
 
 ___________________________
-## 版本資訊
+## 整合版 jamison/new-feature
 
-- 本說明採用分支：`week08-mas`（含 Week 07 session 增量）
-- 文件更新前的程式版本 SHA：`cb6e4cd045ac1ae585cbc9152d33fc5f4e6fc318`
-- Week 07 測試與證據：[docs/week07/README.md](docs/week07/README.md)
+沿用 Week 05–07 的流程與記憶、[Week 08 多代理](docs/week08/README.md) 和 [Week 09 提示詞](docs/week09/optimization-record.md)。Week 09 的兩次 404 仍需 live 重測。
 
-- 
-## 環境設定
+### Windows PowerShell 啟動與測試
 
-- Windows、Python 3.11 以上版本。在專案資料夾開啟 PowerShell，依序執行以下指令。
-- 解壓縮專案，保留 `main.py`、`mcp_server.py`、`knowledge.json` 等檔案。
-
-確認 Python 版本：
+使用 Python 3.11 以上版本。首次建立環境後可直接雙擊 start.bat。
 
 ```powershell
-py -3 --version
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+.\start.bat
 ```
 
-依照目前分支的 requirements.txt 安裝套件：
-
-```powershell
-py -3 -m pip install -r requirements.txt
-```
-
-### Gemini 設定
-
-離線功能不需要 API key。使用 Gemini Live 前，若尚未建立 .env，請執行：
-
-```powershell
-Copy-Item .env.example .env
-```
-
-若已有 .env，不需重新複製。開啟設定檔：
-
-```powershell
-notepad .env
-```
-
-將以下說明文字替換成自己的實際設定，兩項各占一行：
-
-# Gemini Live 使用 Vertex AI 和本機 ADC，不需 API key。
-GEMINI_MODEL=gemini-3.6-flash
-
-儲存後重新啟動程式。不要將 .env 或金鑰上傳 GitHub。
-
-Gemini Live 會將問題、地點及工具結果傳送至 Google Gemini API，並可能產生 API 用量。請使用虛構資料，避免輸入姓名、房號或其他不必要的個資。
-
-本 README 提供 API key 啟動方式；目前提供的紀錄尚不足以確認 Google Cloud／ADC 驗證成功，因此不宣稱已完成 ADC 要求。
-
-### Vertex AI／ADC 設定
-
-Gemini Live 使用 Google Cloud Vertex AI，透過本機 Application Default Credentials（ADC）驗證；`.env` 不需要放 API key。先安裝 Google Cloud CLI，並在專案終端機執行：
-
-```powershell
-gcloud.cmd auth application-default login
-gcloud.cmd config set project gen-lang-client-0106448579
-gcloud.cmd auth application-default set-quota-project gen-lang-client-0106448579
-gcloud.cmd services enable aiplatform.googleapis.com --project=gen-lang-client-0106448579
-```
-
-完成設定後，執行 `start.bat`，選擇 `3` 進行 Gemini Live 查詢。請勿提交 ADC 憑證檔或 `.env`。
-
-### Gemini Live 實測狀態
-
-2026-11-04 的 ADC／Vertex AI 實際呼叫結果為 `LIVE_FAIL`，run_id=`e53eeb6ac8ac4f27986cf79246f5026b`。請求因專案未啟用計費而回傳 `BILLING_DISABLED`；沒有模型回答、沒有工具呼叫，也沒有建立草稿。本專案目前未啟用計費，因此尚無 ADC `LIVE_PASS` 紀錄。
-
-## 啟動方式
-
-雙擊 `start.bat`，或在專案資料夾開啟 PowerShell 執行：
-
-```powershell
-py -3 main.py
-```
-
-主程式會自動啟動 MCP Server，不需另外執行。
+離線選項 1、2、4–7 不需金鑰。使用 Live 時，若無 .env，複製 .env.example 為 .env。兩種模式都要填入有權使用的 GEMINI_MODEL。選項 3 需設定 GOOGLE_CLOUD_PROJECT 和本機 ADC，選項 8 需 GEMINI_API_KEY。請勿提交憑證。執行紀錄與本機草稿保存在 runs/、drafts/。測試產物不覆寫歷史證據。
 
 ## 操作步驟
 
@@ -128,7 +69,7 @@ py -3 main.py
 |---|---|---|
 | `1` | 查詢修繕資訊 | 輸入「宿舍冷氣壞掉了」及「學生宿舍」 |
 | `2` | 建立本機草稿 | 先成功查詢，再填寫單位與建築，輸入「確認建立」才寫入 |
-| `3` | Gemini Live 查詢 | 需設定 API key；模型呼叫唯讀工具後產生摘要 |
+| `3` | Gemini Live 查詢 | 需設定 Vertex AI ADC 與專案；模型呼叫唯讀工具後產生摘要 |
 | `4` | 重現輸入錯誤 | 送出空白描述，檢查工具是否拒絕；不呼叫 Gemini |
 | `5` | 查看 MCP 工具 | 列出查詢與草稿工具 |
 | 6 | 同 ID 重送測試 | 檢查同一請求重送是否避免重複建立草稿；請使用測試資料 |
@@ -150,12 +91,14 @@ py -3 main.py
 
 若無法啟動，請確認 Python 與 requirements.txt 套件已安裝；Gemini 失敗時，請查看 `runs/` 的錯誤，檢查金鑰、模型、配額與網路。
 
-###SHA
+## 整合版離線健檢
 
-cb6e4cd045ac1ae585cbc9152d33fc5f4e6fc318
- 
+在 Windows 虛擬環境中執行 pip check 通過。14 項單元測試通過，涵蓋多代理、來源核對、草稿確認、失敗後撤銷舊查詢、重送與編號衝突。另執行下列指令，正常多代理、失敗清除、新工作階段三項 CLI 驗證皆通過。
 
-## Week 08 MAS
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_week08.py
+```
 
-新增選項 7（離線）、8（Gemini Live）；完整角色契約、執行證據、測試與限制見 [docs/week08/README.md](docs/week08/README.md)。
-
+- 摘要位於 runs/week08/evidence/cli-summary.json。歷史測試證據保留在 docs/。
+- 人工確認由本機 CLI 執行，MCP 僅供可信任的本機主程式使用。舊草稿登錄若缺少內容指紋，重送時會拒絕使用舊編號，請先核對原草稿。
+- 未呼叫付費模型。展示前仍須分別驗證選項 3、8，確認模型權限及來源引用。

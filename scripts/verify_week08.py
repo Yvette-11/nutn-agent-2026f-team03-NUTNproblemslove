@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-out = root / 'docs/week08/evidence'
+out = root / 'runs/week08/evidence'
 out.mkdir(parents=True, exist_ok=True)
 scenarios = {
     'normal': ('7\n宿舍冷氣壞掉了\n學生宿舍\n2\n0\n', ['OFFLINE_PASS', '請先在本次']),
@@ -14,7 +14,7 @@ scenarios = {
 }
 summary = {}
 for name, (inputs, expected) in scenarios.items():
-    run = subprocess.run([sys.executable, 'main.py'], cwd=root, input=inputs,
+    run = subprocess.run([sys.executable, '-X', 'utf8', 'main.py'], cwd=root, input=inputs,
                          capture_output=True, text=True, encoding='utf-8', timeout=45)
     (out / ('cli.txt' if name == 'normal' else f'cli_{name}.txt')).write_text(run.stdout + run.stderr, encoding='utf-8')
     summary[name] = {'passed': run.returncode == 0 and all(s in run.stdout for s in expected),
