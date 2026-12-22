@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>南大修繕助手</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="wrap bar"><strong><i data-i="school"></i>南大修繕助手</strong><nav><button class="active" data-page="home"><i data-i="home"></i>修繕查詢</button><button data-page="tools"><i data-i="tool"></i>開發工具</button><button data-page="logs"><i data-i="clock"></i>執行紀錄</button></nav><small id="status">連線中</small></div></header>
+<main class="wrap">
+<section id="home">
+<div class="hero"><div><b>NUTN　/　校園服務</b><h1>宿舍冷氣需要維修嗎？</h1><p>描述遇到的問題，查詢修繕方式並建立報修草稿。</p></div></div>
+<div class="grid">
+<form id="query" class="panel">
+<h2><i data-i="edit"></i>描述問題</h2>
+<label for="problem">故障情況</label>
+<div class="area"><textarea id="problem" maxlength="500" required placeholder="例如：宿舍冷氣開機後只有送風，不會冷…"></textarea><small id="count">0 / 500</small></div>
+<div class="examples"><span>快速填入</span><button type="button">冷氣不冷</button><button type="button">冷氣漏水</button><button type="button">冷氣有異音</button></div>
+<div class="pair"><div><label for="location">故障地點</label><div class="input"><i data-i="pin"></i><input id="location" required maxlength="100" value="學生宿舍"></div></div>
+<div><label for="mode">查詢模式</label><div class="input"><i data-i="layers"></i><select id="mode"><option value="read">本機知識庫</option><option value="multi">多代理 · 離線</option><option value="live">Gemini Live</option><option value="multiLive">多代理 · Live</option></select></div></div></div>
+<p id="hint"></p>
+<button class="primary" id="submit"><i data-i="search"></i>查詢修繕資訊</button>
+</form>
+<aside class="panel" id="guide"><h2><i data-i="route"></i>報修流程</h2><ol>
+<li><b>查詢修繕資訊</b><p>確認適用的修繕系統與申請類別。</p></li>
+<li><b>建立報修草稿</b><p>補上單位與棟別，預覽並確認內容。</p></li>
+<li><b>自行送出報修</b><p>將草稿複製到校方修繕系統送出。</p></li></ol>
+<div class="note"><i data-i="shield"></i><div><b>僅建立本機草稿</b><p>助手不會代你送出正式報修。</p></div></div></aside>
+<article class="panel" id="answer" hidden aria-live="polite"></article>
+</div></section>
+<section id="tools" class="panel" hidden><h2><i data-i="tool"></i>開發工具</h2><p>檢查 MCP 工具、錯誤處理和重複寫入保護。空白輸入測試會清除目前的查詢。</p><div class="actions"><button data-tool="tools">列出 MCP 工具</button><button data-tool="invalid">測試空白輸入</button><button id="replay">同 ID 重送測試</button><button id="boundary">評估器邊界測試</button></div><div id="diagnostic"></div></section>
+<section id="logs" class="panel" hidden><h2><i data-i="clock"></i>執行紀錄</h2><p>本分頁的最近 30 次操作。重新整理後可至專案 runs 資料夾查看存檔。</p><div id="history">尚無執行紀錄</div></section>
+<footer>國立臺南大學　·　校園修繕專題 <span>本機示範版</span></footer></main>
+<dialog id="preview"><form id="confirm"><h2>確認建立草稿</h2><pre id="summary"></pre><p id="warning"></p><label for="phrase">請輸入「確認建立」</label><input id="phrase" required pattern="確認建立" autocomplete="off"><div class="actions"><button type="button" id="cancel">取消</button><button class="primary">確認建立</button></div></form></dialog>
+</body></html>

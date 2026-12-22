@@ -478,12 +478,12 @@ def run_idempotency_test(
     print("\nW02 測試結果：")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
-def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
+def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[str, Any] | None:
     model = os.environ.get("GEMINI_MODEL", "").strip()
 
 
-    problem = input("請用一句話描述問題（此模式目前支援宿舍空調）：").strip()
-    location = input("問題地點：").strip()
+    problem = ask("請用一句話描述問題（此模式目前支援宿舍空調）：").strip()
+    location = ask("問題地點：").strip()
     run_id = uuid.uuid4().hex
     user_prompt = (
         "只處理學生宿舍空調問題。必須呼叫 get_repair_information 取得 evidence；"
@@ -627,7 +627,7 @@ def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
 
         if grounding_result["status"] == "GROUNDING_REJECTED":
             print("\nGROUNDING_REJECTED：修訂一次後仍未通過 evidence 檢查，停止顯示回答。")
-            save_run({
+            record({
                 "run_id": run_id,
                 "mode": "GEMINI_LIVE",
                 "status": "GROUNDING_REJECTED",
@@ -661,7 +661,7 @@ def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
             "usage_metadata": getattr(final_message, "usage_metadata", None) or "not returned",
             "write_executed": False,
         }
-        save_run(value)
+        record(value)
         return {**tool_value, "problem_description": problem, "location": location}
     except Exception as exc:
         reason = str(exc)
@@ -679,7 +679,7 @@ def gemini_live_read(client: MCPClient) -> dict[str, Any] | None:
             label = "LIVE_FAIL"
 
         print(f"\n{label} | {reason}\n本輪停止；沒有自動重送。")
-        save_run({
+        record({
             "run_id": run_id,
             "mode": mode,
             "status": status,
