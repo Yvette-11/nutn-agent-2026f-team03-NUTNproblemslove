@@ -45,6 +45,8 @@ TOOLS = [
                 "problem_description": {"type": "string"},
                 "location": {"type": "string"},
                 "repair_category": {"type": "string"},
+                "application_category": {"type": "string"},
+                "applicant": {"type": "string"},
                 "unit": {"type": "string"},
                 "building": {"type": "string"},
                 "request_id": {"type": "string"},
@@ -128,6 +130,8 @@ def create_repair_draft(args: dict[str, Any], state: dict[str, Any]) -> dict[str
     category = require_text(args, "repair_category")
     unit = require_text(args, "unit")
     building = require_text(args, "building")
+    application_category = require_text(args, "application_category") if "application_category" in args else None
+    applicant = require_text(args, "applicant") if "applicant" in args else None
     request_id = require_text(args, "request_id")
 
     prior = state.get("last_verified_read")
@@ -166,6 +170,10 @@ def create_repair_draft(args: dict[str, Any], state: dict[str, Any]) -> dict[str
         f"- Evidence：{prior['source_id']} / {', '.join(prior['chunk_ids'])}\n\n"
         "> 本檔案是本機草稿，尚未送出至南大正式修繕系統。\n"
     )
+    if application_category:
+        content += f"- 申請類別：{application_category}\n"
+    if applicant:
+        content += f"- 申請人：{applicant}\n"
     draft_path.write_text(content, encoding="utf-8")
     registry[request_id] = {"draft_id": draft_id, "file": relative_file}
     REGISTRY_PATH.write_text(json.dumps(registry, ensure_ascii=False, indent=2), encoding="utf-8")

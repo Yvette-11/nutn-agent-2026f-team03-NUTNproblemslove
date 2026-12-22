@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南大宿舍修繕助理</title>
+  <style>
+    :root{font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#19332f;background:#f1f5f2;line-height:1.6}
+    *{box-sizing:border-box}body{margin:0}header{background:#164f45;color:white;padding:32px 20px}
+    .wrap{max-width:850px;margin:auto}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(26px,5vw,38px)}
+    header p{color:#d2e9df}main{padding:24px 16px 48px}.card{background:white;border:1px solid #d6e2db;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 3px 12px #163a2910}
+    label{display:block;font-weight:650;margin:12px 0 5px}input,textarea{width:100%;font:inherit;color:inherit;border:1px solid #a9beb3;border-radius:8px;padding:10px 12px;background:#fff}
+    textarea{min-height:90px;resize:vertical}button,.button{font:inherit;font-weight:650;border:0;border-radius:9px;padding:10px 17px;background:#176957;color:white;cursor:pointer;text-decoration:none;display:inline-block}
+    button:disabled{opacity:.55;cursor:wait}.secondary{background:#e4efe9;color:#174c40}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+    .tag{display:inline-block;background:#dceee4;color:#195b48;padding:3px 10px;border-radius:20px;font-size:14px;margin-bottom:8px}
+    .muted{color:#52675c;font-size:14px}.notice{border-left:4px solid #bd8626;background:#fff6df;padding:12px 14px;margin:12px 0}
+    .error{border-left-color:#b73636;background:#fff0ed;color:#762520}dl{display:grid;grid-template-columns:minmax(80px,140px) 1fr;gap:8px 12px}
+    dt{font-weight:650}dd{margin:0;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf3ef;padding:14px;border-radius:8px;font:inherit}
+    details{margin:12px 0}summary{cursor:pointer;font-weight:650}a{color:#176957} [hidden]{display:none!important}
+    :focus-visible{outline:3px solid #dc9b29;outline-offset:2px}
+  </style>
+</head>
+<body>
+<header><div class="wrap"><p>國立臺南大學 · 專題原型</p><h1>宿舍修繕助理</h1><p>描述冷氣故障，查詢受理資訊並整理報修內容。</p></div></header>
+<main class="wrap">
+  <section class="card">
+    <span class="tag">01 · 描述問題</span>
+    <h2>查詢修繕資訊</h2>
+    <form id="query-form">
+      <label for="problem">故障描述</label>
+      <textarea id="problem" required maxlength="1000" placeholder="例如：宿舍冷氣壞掉了"></textarea>
+      <label for="location">地點</label>
+      <input id="location" required maxlength="1000" value="學生宿舍">
+      <div class="actions">
+        <button id="live" type="submit">Gemini 查詢</button>
+        <button id="local" type="button" class="secondary">本機資料查詢</button>
+      </div>
+      <p class="muted">Gemini 查詢會將問題與地點傳給模型服務。本機查詢只讀固定資料。</p>
+    </form>
+    <div id="message" role="status" aria-live="polite"></div>
+  </section>
+  <section id="result" class="card" hidden>
+    <span class="tag">02 · 查詢結果</span>
+    <h2>建議處理方式</h2>
+    <p id="mode" class="muted"></p>
+    <dl>
+      <dt>建議洽詢</dt><dd id="department"></dd>
+      <dt>修繕系統</dt><dd id="system"></dd>
+      <dt>申告類別</dt><dd id="category"></dd>
+      <dt>必填資訊</dt><dd id="required"></dd>
+      <dt>資料來源</dt><dd id="source"></dd>
+    </dl>
+    <p id="department-note" class="muted"></p>
+    <a id="department-link" target="_blank" rel="noopener">查看校方業務介紹</a>
+    <details><summary>查看資料原文與來源</summary><div id="chunks"></div></details>
+    <details id="answer-wrap" hidden><summary>查看 Gemini 整理回答</summary><pre id="answer"></pre></details>
+  </section>
+  <section id="form-section" class="card" hidden>
+    <span class="tag">03 · 填寫報修內容</span>
+    <h2>建立本機草稿</h2>
+    <form id="draft-form">
+      <label for="application_category">申請類別</label><input id="application_category" required maxlength="1000" placeholder="校本部/空調類">
+      <label for="applicant">申請人</label><input id="applicant" required maxlength="1000" placeholder="請輸入姓名">
+      <label for="unit">申請單位（學院）</label><input id="unit" required maxlength="1000" placeholder="請依實際表單填寫">
+      <label for="building">所在建築／棟別</label><input id="building" required maxlength="1000" placeholder="例如：A 棟">
+      <div class="actions"><button type="submit">預覽草稿</button></div>
+    </form>
+  </section>
+  <section id="preview-section" class="card" hidden>
+    <span class="tag">04 · 確認內容</span>
+    <h2>草稿預覽</h2><pre id="preview"></pre>
+    <p class="notice">確認後會建立本機草稿。目前尚未與南大正式報修系統串接。</p>
+    <div class="actions"><button id="confirm" type="button">確認建立草稿</button><button id="edit" type="button" class="secondary">返回修改</button></div>
+  </section>
+  <section id="done" class="card" hidden>
+    <span class="tag">05 · 完成</span><h2>草稿已建立並核對</h2>
+    <pre id="draft-content"></pre>
+    <p class="muted">你可以複製內容，前往校方系統自行填寫。此處沒有送出正式報修。</p>
+    <div class="actions"><button id="copy" type="button">複製草稿</button><a id="portal" class="button secondary" target="_blank" rel="noopener">開啟校方修繕系統</a></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let current = null, proposal = null, draftText = "";
+const show = (id, yes=true) => { $(id).hidden = !yes; };
+const message = (text, error=false) => { $("message").className = text ? "notice"+(error?" error":"") : ""; $("message").textContent=text; };
+function resetResult() {
+  current=null; proposal=null; draftText="";
+  ["result","form-section","preview-section","done"].forEach(id=>show(id,false));
+}
+async function post(url, data) {
+  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const body=await response.json();
+  if(!response.ok) throw new Error(body.error || "處理失敗");
+  return body;
+}
+async function query(live) {
+  if(!$("query-form").reportValidity()) return;
+  resetResult();
+  const data={problem_description:$("problem").value.trim(),location:$("location").value.trim()};
+  $("live").disabled=$("local").disabled=true; message(live?"Gemini 查詢中，請稍候。":"正在查詢本機資料。");
+  try {
+    const r=await post(live?"/api/query":"/api/local-query",data);
+    const e=r.evidence; current={...data,evidence:e};
+    $("mode").textContent=live?"Gemini LIVE_PASS · "+r.run_id:"本機工具查詢成功 · 尚未呼叫 Gemini";
+    $("department").textContent=r.department.name; $("department-note").textContent=r.department.note;
+    $("department-link").href=r.department.source; $("system").textContent=e.repair_system;
+    $("category").textContent=e.repair_category; $("required").textContent=e.required_information.join("、");
+    $("source").textContent=e.source_id+" / "+e.chunk_ids.join("、");
+    $("chunks").replaceChildren();
+    for(const chunk of e.evidence || []) {
+      const p=document.createElement("p"); p.textContent=chunk.chunk_id+" · "+chunk.title+" — "+chunk.text; $("chunks").append(p);
+    }
+    if(e.source_url) { const a=document.createElement("a"); a.href=e.source_url; a.target="_blank"; a.rel="noopener"; a.textContent="查看專題來源文件"; $("chunks").append(a); }
+    show("answer-wrap",!!r.answer); $("answer").textContent=r.answer || "";
+    $("portal").href=r.repair_portal;
+    show("result"); show("form-section"); message("查詢完成。");
+  } catch(e) { message(e.message,true); }
+  finally { $("live").disabled=$("local").disabled=false; }
+}
+$("query-form").addEventListener("submit",e=>{e.preventDefault();query(true);});
+$("local").addEventListener("click",()=>query(false));
+["problem","location"].forEach(id=>$(id).addEventListener("input",resetResult));
+$("draft-form").addEventListener("submit",e=>{
+  e.preventDefault(); if(!current) return;
+  proposal={problem_description:current.problem_description,location:current.location,
+    application_category:$("application_category").value.trim(),applicant:$("applicant").value.trim(),
+    unit:$("unit").value.trim(),building:$("building").value.trim(),
+    request_id:"REQ-WEB-"+(globalThis.crypto?.randomUUID?.() || Date.now()+"-"+Math.random().toString(36).slice(2))};
+  $("preview").textContent="申請類別："+proposal.application_category+"\n申請人："+proposal.applicant+"\n問題："+proposal.problem_description+"\n地點："+proposal.location+"\n類別："+current.evidence.repair_category+"\n單位："+proposal.unit+"\n建築："+proposal.building;
+  show("preview-section"); show("done",false); show("form-section",false);
+});
+$("edit").addEventListener("click",()=>{proposal=null;show("preview-section",false);show("form-section");});
+$("confirm").addEventListener("click",async()=>{
+  if(!proposal) return;
+  $("confirm").disabled=true;
+  try {
+    const r=await post("/api/draft",{...proposal,confirmed:true});
+    draftText=r.content; $("draft-content").textContent=draftText;
+    show("preview-section",false); show("done"); message("本機草稿已建立並讀回核對。");
+  } catch(e) { message(e.message+" 若需重試，請保留此預覽。",true); }
+  finally { $("confirm").disabled=false; }
+});
+$("copy").addEventListener("click",async()=>{
+  try { await navigator.clipboard.writeText(draftText); message("已複製草稿。"); }
+  catch { message("請選取下方草稿文字手動複製。",true); }
+});
+</script>
+</body>
+</html>
