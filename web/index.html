@@ -13,7 +13,7 @@
 <div class="examples"><span>快速填入</span><button type="button">冷氣不冷</button><button type="button">冷氣漏水</button><button type="button">冷氣有異音</button></div>
 <div class="pair"><div><label for="location">故障地點</label><div class="input"><i data-i="pin"></i><input id="location" required maxlength="100" value="學生宿舍"></div></div>
 <div><label for="mode">查詢模式</label><div class="input"><i data-i="layers"></i><select id="mode"><option value="read">本機知識庫</option><option value="multi">多代理 · 離線</option><option value="live">Gemini Live</option><option value="multiLive">多代理 · Live</option></select></div></div></div>
-<p id="hint"></p>
+<p id="hint"></p><button type="button" id="models" hidden>檢查模型</button><div id="available"></div>
 <button class="primary" id="submit"><i data-i="search"></i>查詢修繕資訊</button>
 </form>
 <aside class="panel" id="guide"><h2><i data-i="route"></i>報修流程</h2><ol>

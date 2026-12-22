@@ -72,7 +72,16 @@ py -3 -m venv .venv
 .\start.bat
 ```
 
-離線選項 1、2、4–7 不需金鑰。使用 Live 時，若無 .env，複製 .env.example 為 .env。兩種模式都要填入有權使用的 GEMINI_MODEL。選項 3 需設定 GOOGLE_CLOUD_PROJECT 和本機 ADC，選項 8 需 GEMINI_API_KEY。請勿提交憑證。執行紀錄與本機草稿保存在 runs/、drafts/。測試產物不覆寫歷史證據。
+離線選項 1、2、4–7 不需金鑰。操作紀錄與草稿分別在 runs/、drafts/，請勿提交憑證或個資。
+
+### Gemini Live 設定與 404 排查
+
+網頁的兩個 Live 選項和 CLI 的 3、8 共用設定。本專案使用文字生成和工具呼叫。初次使用請將 .env.example 複製為 .env，已有 .env 時直接編輯，保留原有設定。系統環境變數優先。網頁每次請求重讀 .env，CLI 請重新啟動。
+
+- AI Studio 路徑：將 [API 金鑰](https://aistudio.google.com/apikey) 填入 GEMINI_API_KEY。GEMINI_BACKEND=auto 有金鑰時會使用 Developer API。選擇 Gemini Live → 檢查模型，依 [Google 模型清單](https://ai.google.dev/api/models) 篩選 generateContent。留空 GEMINI_MODEL 會從可用的 Flash 候選中選取一個。要比較提示詞時請固定模型 ID。指定模型不在清單時會停止，不會改用其他模型。
+- Vertex 路徑：設 GEMINI_BACKEND=vertex、GOOGLE_CLOUD_PROJECT、GEMINI_MODEL，確認本機 ADC 和 [模型地區](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations)。GOOGLE_CLOUD_LOCATION 預設 global。此路徑「檢查模型」只顯示設定，不驗證專案權限。
+- 用「宿舍冷氣漏水／學生宿舍」查詢。成功時核對實際模型、來源和必填項目，執行紀錄應為 LIVE_PASS。模型清單可見不保證能完成工具呼叫與結構化評估。404 時核對後端、模型及地區，403 查權限，429 查配額。Live 可能計費，失敗不會改走離線冒充成功。
+- tests/test_gemini.py 模擬 Google HTTP 回應，走實際 LangChain 與 MCP。單元測試不代表已用真實憑證驗證。
 
 ## 操作步驟
 
@@ -80,12 +89,12 @@ py -3 -m venv .venv
 |---|---|---|
 | `1` | 查詢修繕資訊 | 輸入「宿舍冷氣壞掉了」及「學生宿舍」 |
 | `2` | 建立本機草稿 | 先成功查詢，再填寫單位與建築，輸入「確認建立」才寫入 |
-| `3` | Gemini Live 查詢 | 需設定 Vertex AI ADC 與專案；模型呼叫唯讀工具後產生摘要 |
+| `3` | Gemini Live 查詢 | 依上方設定 Developer API 或 Vertex AI；模型呼叫唯讀工具後產生摘要 |
 | `4` | 重現輸入錯誤 | 送出空白描述，檢查工具是否拒絕；不呼叫 Gemini |
 | `5` | 查看 MCP 工具 | 列出查詢與草稿工具 |
 | 6 | 同 ID 重送測試 | 檢查同一請求重送是否避免重複建立草稿；請使用測試資料 |
 | `7` | MAS 離線查詢 | 無需金鑰，驗證三角色控制流程 |
-| `8` | MAS Gemini Live | 需設定金鑰與可用模型；尚待成功驗證 |
+| `8` | MAS Gemini Live | 共用上方設定，多代理唯讀查詢 |
 | `0` | 離開 | 結束程式 |
 
 建立草稿時，直接按 Enter 可沿用查詢的問題與地點；若要修改，請先重新查詢。未輸入「確認建立」就會取消寫入。

@@ -34,7 +34,7 @@ class MASTests(unittest.TestCase):
     def test_missing_live_config_counts_no_requests(self):
         from unittest.mock import patch
         import os
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "", "GEMINI_MODEL": ""}):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": "", "GEMINI_MODEL": "", "GEMINI_BACKEND": "developer"}):
             result = run_mas(self.client, GeminiModel(), P, L)
         self.assertEqual(result["status"], "FAILED")
         self.assertEqual(result["real_model_calls"], 0)

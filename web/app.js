@@ -11,7 +11,7 @@ layers:'M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
 search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
 shield:'M12 2 3 6q0 12 9 16 9-4 9-16ZM8 12l3 3 5-6'}
 document.querySelectorAll('i').forEach(i=>i.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i.dataset.i]+'"/></svg>')
-const names={read:'本機知識庫',multi:'多代理離線',live:'Gemini Live',multiLive:'多代理 Live',tools:'MCP 工具',invalid:'空白輸入',boundary:'評估器邊界',draft:'建立草稿',replay:'同 ID 重送'}
+const names={models:'檢查模型',read:'本機知識庫',multi:'多代理離線',live:'Gemini Live',multiLive:'多代理 Live',tools:'MCP 工具',invalid:'空白輸入',boundary:'評估器邊界',draft:'建立草稿',replay:'同 ID 重送'}
 let session,last,pending
 const records=[]
 const sessionReady=fetch('/session').then(r=>r.json()).then(s=>{session=s;$('status').textContent='本機已連線'}).catch(()=>$('status').textContent='連線失敗')
@@ -30,9 +30,24 @@ function reset(){
 }
 $('problem').oninput=$('location').oninput=reset
 document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{$('problem').value='宿舍'+b.textContent;reset();$('problem').focus()})
-$('mode').onchange=()=>{
+$('mode').onchange=async()=>{
  reset();const m=$('mode').value
- $('hint').textContent=(m==='multi'||m==='multiLive'?'多代理僅供查詢，建立草稿請用本機知識庫。':'')+(/live/i.test(m)?(session?.[m]?'Live 會將輸入傳送至 Gemini，可能產生費用，請勿輸入個資。':'尚未設定 Live，請參閱 README 或切換離線模式。'):'')
+ $('models').hidden=!/live/i.test(m)
+ $('available').replaceChildren()
+ await sessionReady
+ if(m!==$('mode').value)return
+ $('hint').textContent=(m==='multi'||m==='multiLive'?'多代理僅供查詢，建立草稿請用本機知識庫。':'')+(/live/i.test(m)?(session?.[m]?'Live 會將輸入傳送至 Gemini，可能產生費用，請勿輸入個資。':(session?.hint||'請檢查設定，再按檢查模型。')):'')
+}
+$('models').onclick=async()=>{
+ const out=$('available')
+ out.textContent='正在讀取模型清單…'
+ const r=await run('models')
+ out.replaceChildren()
+ if(r.error){$('hint').textContent=r.error;return}
+ session.live=session.multiLive=true
+ $('hint').textContent='Live 會將輸入傳送至 Gemini，可能產生費用，請勿輸入個資。'
+ add(out,'p',r.backend+' · '+r.selected+'。'+r.note)
+ detail(out,'查看模型清單（'+r.models.length+'）',r.models)
 }
 async function run(mode,data={}){
  document.querySelectorAll('button,input,select,textarea').forEach(x=>x.disabled=true)
@@ -64,6 +79,7 @@ $('query').onsubmit=async e=>{
  answer.replaceChildren();add(answer,'h2',r.error?'查詢未完成':'查詢結果')
  if(matchMedia('(max-width:780px)').matches)answer.scrollIntoView({block:'start'})
  if(err(answer,r))return
+ if(r.model&&/live/i.test(r.mode))add(answer,'p','Gemini · '+r.model)
  if(r.final_answer)add(answer,'pre',r.final_answer)
  if(!r.info){
   detail(answer,'多代理分工與來源',r.board)

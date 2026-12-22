@@ -1,6 +1,6 @@
 """Loopback only. Each page gets an isolated, short-lived query context."""
 import json
-import os
+from gemini_config import Settings, LiveError
 import secrets
 import sys
 import threading
@@ -19,9 +19,13 @@ writes = threading.Lock()
 
 
 def config():
-    model = bool(os.getenv("GEMINI_MODEL", "").strip())
-    return dict(live=model and bool(os.getenv("GOOGLE_CLOUD_PROJECT")),
-                multiLive=model and bool(os.getenv("GEMINI_API_KEY")))
+    settings = Settings()
+    try:
+        settings.validate()
+        hint = ""
+    except LiveError as exc:
+        hint = str(exc)
+    return dict(live=not hint, multiLive=not hint, hint=hint, backend=settings.backend)
 
 
 def field(body, key):
@@ -68,6 +72,13 @@ def draft(client, state, body, test):
 
 def perform(client, state, body):
     mode = body["mode"]
+    if mode == "models":
+        settings = Settings()
+        models = settings.available()
+        return dict(backend=settings.backend, models=models,
+                    selected=settings.model or "自動選擇 Flash",
+                    note="Vertex AI 僅顯示設定值，需實際查詢確認權限。" if settings.backend == "vertex"
+                    else "支援文字生成的候選模型，仍需實測工具呼叫。")
     if mode == "boundary": return main.run_grounding_boundary_test()
     if mode == "tools":
         return client.list_tools()
@@ -79,12 +90,12 @@ def perform(client, state, body):
         return dict(passed=raw["isError"], result=raw["structuredContent"])
     query = dict(problem_description=field(body, "problem"), location=field(body, "location"))
     if mode in ("live", "multiLive") and not config()[mode]:
-        raise ValueError("尚未設定模型或憑證，請查看 README。")
+        raise LiveError(config()["hint"])
     if mode in ("multi", "multiLive"):
         provider = OfflineModel() if mode == "multi" else GeminiModel()
         run = run_mas(client, provider, *query.values())
         if "error" in run:
-            run = dict(status=run["status"], error="多代理查詢失敗，請檢查問題範圍及模型設定。")
+            run = dict(status=run["status"], error=run["error"], model=run["model"])
         return run
     extra = {}
     if mode == "live":
@@ -92,9 +103,10 @@ def perform(client, state, body):
         answers = iter(query.values())
         value = main.gemini_live_read(client, ask=lambda _: next(answers), record=records.append)
         if not value:
-            raise ValueError(records[-1]["status"] + "，請檢查模型權限及查詢內容。")
+            raise LiveError(records[-1].get("error", "回答未通過來源核對，已停止。"))
         info = records[-1]["mcp_tool_result"]
-        extra = dict(final_answer=records[-1]["final_answer"], evaluation=records[-1]["evaluation_trace"])
+        extra = dict(status="LIVE_PASS", model=records[-1]["model"], backend=records[-1]["backend"],
+                     final_answer=records[-1]["final_answer"], evaluation=records[-1]["evaluation_trace"])
     elif mode == "read":
         info = read(client, query)
     else:
@@ -110,6 +122,8 @@ def execute(state, body):
         try:
             with closing(main.MCPClient()) as client:
                 result = perform(client, state, body)
+        except LiveError as exc:
+            result = dict(error=str(exc))
         except (ValueError, RuntimeError) as exc:
             result = dict(error=str(exc) if body.get("mode") not in ("live","multiLive")
                           else "Live 查詢未完成，請確認模型設定、權限與輸入範圍。")
@@ -173,7 +187,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    main.load_dotenv()
     with ThreadingHTTPServer(("127.0.0.1", 8765), Handler) as server:
         url = "http://127.0.0.1:8765/"
         print(url, flush=True)

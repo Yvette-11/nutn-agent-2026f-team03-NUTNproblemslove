@@ -16,6 +16,7 @@ from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel
+from gemini_config import Settings, diagnostic
 
 
 ROOT = Path(__file__).resolve().parent
@@ -479,7 +480,8 @@ def run_idempotency_test(
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[str, Any] | None:
-    model = os.environ.get("GEMINI_MODEL", "").strip()
+    settings = Settings()
+    model = ""
 
 
     problem = ask("請用一句話描述問題（此模式目前支援宿舍空調）：").strip()
@@ -519,18 +521,9 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
             raise RuntimeError(
                 "INJECTED_PROVIDER_FAILURE: Week 06 controlled failure test"
             )
-        project = os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip()
-        if not model or not project:
-            raise RuntimeError("MISSING_CONFIG: set GEMINI_MODEL and GOOGLE_CLOUD_PROJECT")
-        chat_model = ChatGoogleGenerativeAI(
-            model=model,
-            vertexai=True,
-            project=project,
-            location="global",
-            temperature=1.0,
-            max_retries=0,
-            timeout=120,
-        )
+        settings.resolve()
+        model = settings.model
+        chat_model = settings.chat()
         agent = create_agent(
             model=chat_model,
             tools=[get_repair_information],
@@ -616,7 +609,7 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
                 ),
             ]
             revised = chat_model.invoke(revision_message)
-            return str(revised.content).strip()
+            return revised.text.strip()
 
         grounding_result = run_grounding_cycle(
             draft=final_text,
@@ -632,6 +625,7 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
                 "mode": "GEMINI_LIVE",
                 "status": "GROUNDING_REJECTED",
                 "model": model,
+                "backend": settings.backend,
                 "input": {"problem_description": problem, "location": location},
                 "evaluation_trace": evaluation_trace,
                 "revision_attempts": grounding_result["revision_attempts"],
@@ -651,6 +645,7 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
             "status": "LIVE_PASS",
             "framework": "langchain.create_agent",
             "model": model,
+            "backend": settings.backend,
             "input": {"problem_description": problem, "location": location},
             "function_call": function_call,
             "mcp_tool_result": tool_value,
@@ -678,6 +673,8 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
             error_source = "provider_or_tool"
             label = "LIVE_FAIL"
 
+        if not injected:
+            reason = diagnostic(exc)
         print(f"\n{label} | {reason}\n本輪停止；沒有自動重送。")
         record({
             "run_id": run_id,
@@ -685,6 +682,7 @@ def gemini_live_read(client: MCPClient, *, ask=input, record=save_run) -> dict[s
             "status": status,
             "framework": "langchain.create_agent",
             "model": model,
+            "backend": settings.backend,
             "input": {"problem_description": problem, "location": location},
             "tool_calls": tool_invocations,
             "mcp_tool_results": tool_results,
